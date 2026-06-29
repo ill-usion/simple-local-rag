@@ -20,6 +20,10 @@ source ./.venv/bin/activate
 ```
 pip install -r requirements.txt
 ```
+- Create a `.env` file and add your OpenAI key:
+```
+echo "OPENAI_API_KEY=<your key>" > .env
+```
 - Run the main program:
 ```
 python main.py
