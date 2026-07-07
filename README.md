@@ -24,6 +24,7 @@ pip install -r requirements.txt
 ```
 echo "OPENAI_API_KEY=<your key>" > .env
 ```
+- Edit `options.yaml`. Change the model name, embedding model, and base_url.
 - Run the main program:
 ```
 python main.py
