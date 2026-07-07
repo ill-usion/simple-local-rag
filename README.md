@@ -28,7 +28,7 @@ echo "OPENAI_API_KEY=<your key>" > .env
 ```
 python main.py
 ```
-On the first run, the program should start embedding the line contents of each file inside `./data` and output a file `rag-embeddings.parquet`. This is used to skip the embedding part in future runs. 
+On the first run, the program should start embedding the line contents of each file inside `./data` and output a file `embeddings.parquet`. This is used to skip the embedding part in future runs. 
 
 
 ## Processing Your Own Data
