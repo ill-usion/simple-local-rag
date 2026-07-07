@@ -1,17 +1,21 @@
 import os
+import yaml
 import pandas as pd
 from pprint import pprint
 from dotenv import load_dotenv
 from openai import OpenAI
 
+def load_options(path):
+    with open(path, "r") as f:
+        options = yaml.safe_load(f)
+
+    return options
+
 
 load_dotenv()
+options = load_options("options.yaml")
+client = OpenAI(base_url=options["base_url"]) 
 
-MODEL = "google/gemma-4-e2b" # Gemma 4 2B
-EMBEDDING_MODEL = "nomic-ai/nomic-embed-text-v1.5-GGUF"
-client = OpenAI(base_url="http://localhost:1234/v1") # LM Studio local endpoint
-
-VEC_DB_FILENAME = "rag-embeddings.parquet"
 
 def load_data(_dir="./data"):
     dataset = []
@@ -30,7 +34,7 @@ def load_data(_dir="./data"):
     return dataset
 
 
-def get_embedding(text, emb_model=EMBEDDING_MODEL):
+def get_embedding(text, emb_model):
     text = text.replace("\n", " ")
     return client.embeddings.create(input=[text], model=emb_model).data[0].embedding
 
@@ -43,7 +47,7 @@ def cosine_similarity(a, b):
 
 
 def retrieve(query, vec_db, top_n=3):
-    query_embedding = get_embedding(query)
+    query_embedding = get_embedding(query, options["embedding_model"])
     sims = []
     for chunk, embedding in vec_db.itertuples(index=False, name=None):
         sim = cosine_similarity(query_embedding, embedding)
@@ -56,7 +60,7 @@ def retrieve(query, vec_db, top_n=3):
 def build_vec_db(dataset):
     vec_db = []
     for i, chunk in enumerate(dataset):
-        embedding = get_embedding(chunk)
+        embedding = get_embedding(chunk, options["embedding_model"])
         vec_db.append((chunk, embedding))
         if ((i + 1) % 100) == 0:
             print(f"Added chunk {i + 1}/{len(dataset)} to the database")
@@ -80,11 +84,12 @@ def save_vec_db(vec_db, filename):
 
 
 if __name__ == "__main__":
-    VECTOR_DB = load_vec_db(VEC_DB_FILENAME) # dataframe if found, otherwise None
+    vec_db_fn = options["vec_db_filename"]
+    VECTOR_DB = load_vec_db(vec_db_fn) # dataframe if found, otherwise None
     if VECTOR_DB is None:
         dataset = load_data()
         VECTOR_DB = build_vec_db(dataset) # returns a list of tuples
-        VECTOR_DB = save_vec_db(VECTOR_DB, VEC_DB_FILENAME) # returns a dataframe
+        VECTOR_DB = save_vec_db(VECTOR_DB, vec_db_fn) # returns a dataframe
 
     prompt = '''You are a helpful advancements chatbot.
 Use only the following pieces of context to answer the question.
@@ -126,7 +131,7 @@ Question: {inp}
             "content": inp_ctx
         })
 
-        stream = client.responses.create(input=chat, model=MODEL, stream=True)
+        stream = client.responses.create(input=chat, model=options["model"], stream=True)
         for event in stream:
             if event.type == "response.output_text.delta": 
                 print(event.delta, flush=True, end="") # print response chunks
